@@ -185,3 +185,25 @@ input,select,textarea{font-family:inherit}
 .drop-zone span{color:var(--red);font-weight:600}
 .prog-bar{height:4px;background:var(--border);border-radius:2px;margin-top:16px;overflow:hidden}
 .prog-fill{height:100%;background:var(--red);border-radius:2px;transition:width .3s}
+
+/* ========== BOTÃO COPIAR ========== */
+.btn-copiar {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--txt3);
+  font-size: 11px;
+  padding: 2px 5px;
+  cursor: pointer;
+  transition: all .15s;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.btn-copiar:hover { border-color: var(--red); color: var(--red); }
+
+.cel-com-copiar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}

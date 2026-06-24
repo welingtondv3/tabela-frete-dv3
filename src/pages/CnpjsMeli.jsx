@@ -1,13 +1,28 @@
 import { useState } from 'react'
 import { CNPJS_MELI } from '../lib/cnpjsMeli'
 
+function BtnCopiar({ valor }) {
+  const [ok, setOk] = useState(false)
+  function copiar(e) {
+    e.stopPropagation()
+    navigator.clipboard.writeText(String(valor).replace(/\D/g, ''))
+    setOk(true)
+    setTimeout(() => setOk(false), 1500)
+  }
+  return (
+    <button className="btn-copiar" onClick={copiar} title="Copiar CNPJ sem formatação">
+      {ok ? '✓' : '⧉'}
+    </button>
+  )
+}
+
 export default function CnpjsMeli() {
   const [busca, setBusca] = useState('')
 
   const lista = CNPJS_MELI.filter(i =>
     i.sigla.toLowerCase().includes(busca.toLowerCase()) ||
     i.facility.toLowerCase().includes(busca.toLowerCase()) ||
-    i.cnpj.includes(busca)
+    i.cnpj.replace(/\D/g,'').includes(busca.replace(/\D/g,''))
   )
 
   return (
@@ -34,6 +49,7 @@ export default function CnpjsMeli() {
               <th>Sigla</th>
               <th>Facility</th>
               <th>CNPJ</th>
+              <th style={{ width: 40 }}></th>
             </tr>
           </thead>
           <tbody>
@@ -43,6 +59,11 @@ export default function CnpjsMeli() {
                 <td>{item.facility}</td>
                 <td style={{ fontFamily: 'monospace', fontSize: '12px' }}>
                   {item.cnpj || <span style={{ color: 'var(--txt3)' }}>—</span>}
+                </td>
+                <td>
+                  {item.cnpj && item.cnpj !== 'XXXXXX' && (
+                    <BtnCopiar valor={item.cnpj} />
+                  )}
                 </td>
               </tr>
             ))}

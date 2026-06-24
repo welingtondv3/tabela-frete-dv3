@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { useAuth } from '../lib/AppContext'
+import { useAuth, useTheme } from '../lib/AppContext'
 
 export default function Login() {
   const { login } = useAuth()
+  const { tema, toggleTema } = useTheme()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
@@ -21,6 +22,16 @@ export default function Login() {
 
   return (
     <div className="login-wrap">
+      {/* Toggle tema no canto */}
+      <button
+        className="btn-tema"
+        onClick={toggleTema}
+        style={{ position: 'fixed', top: 16, right: 16 }}
+        title={`Mudar para tema ${tema === 'escuro' ? 'claro' : 'escuro'}`}
+      >
+        {tema === 'escuro' ? '☀️ Claro' : '🌙 Escuro'}
+      </button>
+
       <div className="login-card">
         <div className="login-top">
           <span className="logo-badge" style={{ fontSize: 16, padding: '6px 14px' }}>DV3</span>

@@ -30,28 +30,19 @@ def cep(v):
     try: return str(int(float(v))).zfill(8)
     except: return None
 
-def num(v):
-    """Converte para float"""
-    v = limpar(v)
-    if v is None: return None
-    try: return float(v)
-    except: return None
-
-def inteiro(v):
-    """Converte para int (tipo_transporte)"""
-    v = limpar(v)
-    if v is None: return None
-    try: return int(float(v))
-    except: return None
-
-def gris(v):
-    """Converte GRIS para float — aceita string com vírgula"""
+def num_br(v):
     v = limpar(v)
     if v is None: return None
     try:
         if isinstance(v, str):
-            return float(v.replace(',', '.'))
+            return float(v.strip().replace('.', '').replace(',', '.'))
         return float(v)
+    except: return None
+
+def inteiro(v):
+    v = limpar(v)
+    if v is None: return None
+    try: return int(float(v))
     except: return None
 
 registros = []
@@ -65,9 +56,9 @@ for _, row in df.iterrows():
         "cep_ini_destino":    cep(row.get('CepIniDestino')),
         "cep_fim_destino":    cep(row.get('CepFimDestino')),
         "tipo_transporte":    inteiro(row.get('TipoTransporte')),
-        "frete_peso":         num(row.get('FretePeso')),
-        "pedagio":            num(row.get('Pedagio')),
-        "gris":               gris(row.get('GRIS')),
+        "frete_peso":         num_br(row.get('FretePeso')),
+        "pedagio":            num_br(row.get('Pedagio')),
+        "gris":               num_br(row.get('GRIS')),
     })
 
 print("\nLimpando tabela...")

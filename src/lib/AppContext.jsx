@@ -14,7 +14,7 @@ export function AppProvider({ children }) {
   const [usuario, setUsuario] = useState(() => {
     try { return JSON.parse(localStorage.getItem('dv3_user')) } catch { return null }
   })
-  const [tema, setTema] = useState(() => localStorage.getItem('dv3_tema') || 'escuro')
+  const [tema, setTema] = useState(() => localStorage.getItem('dv3_tema') || 'claro')
 
   useEffect(() => {
     if (usuario) localStorage.setItem('dv3_user', JSON.stringify(usuario))

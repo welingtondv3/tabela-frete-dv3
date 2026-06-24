@@ -5,24 +5,85 @@ import { useAuth } from '../lib/AppContext'
 
 const PG = 100
 
-function cep(v) {
+// ── Formatadores ──────────────────────────────────────────
+function fmtCEP(v) {
   if (!v) return '-'
   return String(v).padStart(8, '0').replace(/(\d{5})(\d{3})/, '$1-$2')
 }
-
-function moeda(v) {
-  if (!v && v !== 0) return '-'
-  return (Number(v) / 10000).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+function rawCEP(v) {
+  if (!v) return ''
+  return String(v).padStart(8, '0')
 }
 
-function gris(v) {
-  if (!v && v !== 0) return '-'
-  let n
-  if (typeof v === 'string') n = parseFloat(v.replace(',', '.'))
-  else n = Number(v) / 10000
-  return `${n.toFixed(2)}%`
+function fmtMoeda(v) {
+  if (v === null || v === undefined || v === '') return '-'
+  return Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+}
+function rawNum(v) {
+  if (v === null || v === undefined) return ''
+  return Number(v).toFixed(2).replace('.', ',')
 }
 
+function fmtGris(v) {
+  if (v === null || v === undefined || v === '') return '-'
+  return `${Number(v).toFixed(2).replace('.', ',')}%`
+}
+
+// ── Botão copiar ──────────────────────────────────────────
+function BtnCopiar({ valor, titulo }) {
+  const [ok, setOk] = useState(false)
+  function copiar(e) {
+    e.stopPropagation()
+    navigator.clipboard.writeText(String(valor))
+    setOk(true)
+    setTimeout(() => setOk(false), 1500)
+  }
+  return (
+    <button className="btn-copiar" onClick={copiar} title={titulo || 'Copiar'}>
+      {ok ? '✓' : '⧉'}
+    </button>
+  )
+}
+
+// ── Célula CEP com copiar ─────────────────────────────────
+function CelCEP({ ini, fim }) {
+  const raw = fim && fim !== ini
+    ? `${rawCEP(ini)} ${rawCEP(fim)}`
+    : rawCEP(ini)
+  return (
+    <div className="cel-com-copiar">
+      <span className="cel-cep">
+        {fim && fim !== ini
+          ? <>{fmtCEP(ini)}<span className="cep-sep">→</span>{fmtCEP(fim)}</>
+          : fmtCEP(ini)}
+      </span>
+      <BtnCopiar valor={raw} titulo="Copiar CEP sem formatação" />
+    </div>
+  )
+}
+
+// ── Célula valor com copiar ───────────────────────────────
+function CelValor({ v, classe }) {
+  if (!v && v !== 0) return <span style={{ color: 'var(--txt3)' }}>-</span>
+  return (
+    <div className="cel-com-copiar">
+      <span className={classe}>{fmtMoeda(v)}</span>
+      <BtnCopiar valor={rawNum(v)} titulo="Copiar valor sem formatação" />
+    </div>
+  )
+}
+
+function CelGris({ v }) {
+  if (v === null || v === undefined || v === '') return <span style={{ color: 'var(--txt3)' }}>-</span>
+  return (
+    <div className="cel-com-copiar">
+      <span className="cel-gris">{fmtGris(v)}</span>
+      <BtnCopiar valor={String(v).replace('.', ',')} titulo="Copiar GRIS sem formatação" />
+    </div>
+  )
+}
+
+// ── Componente principal ──────────────────────────────────
 export default function TabelaFrete() {
   const { isAdmin } = useAuth()
   const [dados, setDados] = useState([])
@@ -67,8 +128,7 @@ export default function TabelaFrete() {
     const linhas = [cab, ...data.map(r => [
       r.descricao_percurso, r.descricao_origem, r.cep_ini_origem, r.cep_fim_origem,
       r.descricao_destino, r.cep_ini_destino, r.cep_fim_destino,
-      r.frete_peso ? Number(r.frete_peso)/10000 : '',
-      r.gris || '', r.pedagio ? Number(r.pedagio)/10000 : '',
+      r.frete_peso ?? '', r.gris ?? '', r.pedagio ?? '',
       getTipo(r.tipo_transporte)
     ])]
     const csv = linhas.map(l => l.map(v => `"${String(v||'').replace(/"/g,'""')}"`).join(';')).join('\n')
@@ -103,12 +163,16 @@ export default function TabelaFrete() {
           <option value="">Todos os destinos</option>
           {destinos.map(d => <option key={d} value={d}>{d}</option>)}
         </select>
-        {(busca || origem || destino) && <button className="btn-limpar" onClick={() => { setBusca(''); setOrigem(''); setDestino('') }}>✕ Limpar</button>}
+        {(busca || origem || destino) && (
+          <button className="btn-limpar" onClick={() => { setBusca(''); setOrigem(''); setDestino('') }}>✕ Limpar</button>
+        )}
         <span className="cnt">{total.toLocaleString('pt-BR')} registros</span>
       </div>
 
       <div className="tbl-wrap">
-        {load ? <div className="loading">Carregando...</div> : dados.length === 0 ? <div className="empty">Nenhum registro encontrado.</div> : (
+        {load ? <div className="loading">Carregando...</div> : dados.length === 0 ? (
+          <div className="empty">Nenhum registro encontrado.</div>
+        ) : (
           <table className="tbl">
             <thead>
               <tr>
@@ -128,20 +192,12 @@ export default function TabelaFrete() {
                 <tr key={i} onClick={() => setDet(r)} style={{ cursor: 'pointer' }}>
                   <td><strong>{r.descricao_percurso}</strong></td>
                   <td>{r.descricao_origem}</td>
-                  <td className="cel-cep">
-                    {r.cep_fim_origem && r.cep_fim_origem !== r.cep_ini_origem
-                      ? <>{cep(r.cep_ini_origem)}<span className="cep-sep">→</span>{cep(r.cep_fim_origem)}</>
-                      : cep(r.cep_ini_origem)}
-                  </td>
+                  <td><CelCEP ini={r.cep_ini_origem} fim={r.cep_fim_origem} /></td>
                   <td>{r.descricao_destino}</td>
-                  <td className="cel-cep">
-                    {r.cep_fim_destino && r.cep_fim_destino !== r.cep_ini_destino
-                      ? <>{cep(r.cep_ini_destino)}<span className="cep-sep">→</span>{cep(r.cep_fim_destino)}</>
-                      : cep(r.cep_ini_destino)}
-                  </td>
-                  <td className="cel-valor">{moeda(r.frete_peso)}</td>
-                  <td className="cel-gris">{gris(r.gris)}</td>
-                  <td className="cel-ped">{moeda(r.pedagio)}</td>
+                  <td><CelCEP ini={r.cep_ini_destino} fim={r.cep_fim_destino} /></td>
+                  <td><CelValor v={r.frete_peso} classe="cel-valor" /></td>
+                  <td><CelGris v={r.gris} /></td>
+                  <td><CelValor v={r.pedagio} classe="cel-ped" /></td>
                   <td className="cel-tipo">{getTipo(r.tipo_transporte)}</td>
                 </tr>
               ))}
@@ -160,6 +216,7 @@ export default function TabelaFrete() {
         </div>
       )}
 
+      {/* Modal detalhe */}
       {det && (
         <div className="overlay" onClick={() => setDet(null)}>
           <div className="modal" onClick={e => e.stopPropagation()}>
@@ -171,11 +228,41 @@ export default function TabelaFrete() {
               <div className="det-grid">
                 <div><span>Origem</span><strong>{det.descricao_origem}</strong></div>
                 <div><span>Destino</span><strong>{det.descricao_destino}</strong></div>
-                <div><span>CEP Origem</span><strong>{cep(det.cep_ini_origem)} → {cep(det.cep_fim_origem)}</strong></div>
-                <div><span>CEP Destino</span><strong>{cep(det.cep_ini_destino)} → {cep(det.cep_fim_destino)}</strong></div>
-                <div><span>Frete Peso</span><strong>{moeda(det.frete_peso)}</strong></div>
-                <div><span>GRIS</span><strong>{gris(det.gris)}</strong></div>
-                <div><span>Pedágio</span><strong>{moeda(det.pedagio)}</strong></div>
+                <div>
+                  <span>CEP Origem</span>
+                  <div className="cel-com-copiar">
+                    <strong>{fmtCEP(det.cep_ini_origem)} → {fmtCEP(det.cep_fim_origem)}</strong>
+                    <BtnCopiar valor={`${rawCEP(det.cep_ini_origem)} ${rawCEP(det.cep_fim_origem)}`} />
+                  </div>
+                </div>
+                <div>
+                  <span>CEP Destino</span>
+                  <div className="cel-com-copiar">
+                    <strong>{fmtCEP(det.cep_ini_destino)} → {fmtCEP(det.cep_fim_destino)}</strong>
+                    <BtnCopiar valor={`${rawCEP(det.cep_ini_destino)} ${rawCEP(det.cep_fim_destino)}`} />
+                  </div>
+                </div>
+                <div>
+                  <span>Frete Peso</span>
+                  <div className="cel-com-copiar">
+                    <strong className="cel-valor">{fmtMoeda(det.frete_peso)}</strong>
+                    <BtnCopiar valor={rawNum(det.frete_peso)} />
+                  </div>
+                </div>
+                <div>
+                  <span>GRIS</span>
+                  <div className="cel-com-copiar">
+                    <strong className="cel-gris">{fmtGris(det.gris)}</strong>
+                    <BtnCopiar valor={det.gris ?? ''} />
+                  </div>
+                </div>
+                <div>
+                  <span>Pedágio</span>
+                  <div className="cel-com-copiar">
+                    <strong className="cel-ped">{fmtMoeda(det.pedagio)}</strong>
+                    <BtnCopiar valor={rawNum(det.pedagio)} />
+                  </div>
+                </div>
                 <div><span>Tipo Transporte</span><strong>{getTipo(det.tipo_transporte)}</strong></div>
               </div>
             </div>
